@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Apex Tech Master Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes pulse-blue {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .loading-pulse { animation: pulse-blue 1.5s infinite; }
+        body { 
+            background-color: #f8fafc; 
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Mobile optimization: prevents text size jump on orientation change */
+        html { -webkit-text-size-adjust: 100%; }
+    </style>
+</head>
+<body class="font-sans text-slate-900 min-h-screen">
+
+    <!-- App Header -->
+    <header class="bg-slate-900 text-white p-6 shadow-xl sticky top-0 z-50">
+        <div class="max-w-xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-black tracking-tighter uppercase">Apex Tech <span class="text-blue-400">Master</span></h1>
+                <p class="text-[10px] text-slate-400 font-bold tracking-[0.2em] uppercase">Hardware Refresh Intelligence</p>
+            </div>
+            <div class="bg-blue-500/10 p-2 rounded-lg border border-blue-500/20">
+                <i class="fas fa-bolt text-blue-400"></i>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-xl mx-auto p-4 space-y-4">
+        
+        <!-- Search Interface -->
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-3">
+            <div class="relative">
+                <input type="text" id="pcSearch" onkeyup="handleSearchInput(event)" 
+                    placeholder="Search Model (e.g. Latitude 5490)..." 
+                    class="w-full bg-slate-50 p-4 pl-12 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-lg font-medium">
+                <div class="absolute left-4 top-4.5 text-slate-400">
+                    <i class="fas fa-search text-lg"></i>
+                </div>
+                <button onclick="clearSearch()" id="clearBtn" class="hidden absolute right-4 top-4 text-slate-300 hover:text-red-500">
+                    <i class="fas fa-times-circle text-xl"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- AI Status / Loading -->
+        <div id="aiStatus" class="hidden bg-blue-600 text-white p-4 rounded-2xl flex items-center justify-between shadow-lg shadow-blue-200">
+            <div class="flex items-center">
+                <i class="fas fa-brain mr-3 loading-pulse"></i>
+                <span class="text-sm font-bold uppercase tracking-tight">AI is identifying hardware limits...</span>
+            </div>
+            <div class="flex space-x-1">
+                <div class="w-1.5 h-1.5 bg-white rounded-full animate-bounce"></div>
+                <div class="w-1.5 h-1.5 bg-white rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+                <div class="w-1.5 h-1.5 bg-white rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+            </div>
+        </div>
+
+        <!-- Results Display -->
+        <div id="resultsArea" class="space-y-4">
+            <!-- Cards appear here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="text-center py-16 opacity-40">
+            <i class="fas fa-microchip text-6xl mb-4 text-slate-300"></i>
+            <p class="text-sm font-bold uppercase tracking-widest">Search local or pull from AI</p>
+        </div>
+
+        <!-- AI Manual Trigger (Shows when no local result) -->
+        <div id="aiTrigger" class="hidden bg-white p-6 rounded-3xl border-2 border-dashed border-blue-200 text-center">
+            <h3 class="font-black text-slate-800 mb-2 uppercase tracking-tight">Not in Local Database</h3>
+            <p class="text-slate-500 text-xs mb-4 px-4 leading-relaxed">This unit isn't verified locally. Would you like Apex AI to pull technical limits for this model?</p>
+            <button onclick="triggerAI()" class="w-full bg-slate-900 text-white font-black py-4 rounded-2xl flex items-center justify-center hover:bg-blue-600 transition-colors uppercase tracking-widest text-sm">
+                <i class="fas fa-wand-magic-sparkles mr-2"></i> Consult Apex AI
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Installation Instructions for Employees -->
+    <div id="installToast" class="fixed bottom-6 left-4 right-4 bg-slate-800 text-white p-4 rounded-2xl shadow-2xl flex items-center justify-between animate-bounce">
+        <div class="flex items-center space-x-3">
+            <i class="fas fa-mobile-screen-button text-blue-400"></i>
+            <p class="text-xs font-bold uppercase tracking-tight">Add to home screen for App use</p>
+        </div>
+        <button onclick="this.parentElement.remove()" class="text-slate-400"><i class="fas fa-xmark"></i></button>
+    </div>
+
+    <script>
+        // --- 1. LOCAL VERIFIED DATABASE ---
+        const localDB = [
+            { 
+                model: "Dell Inspiron 3543", 
+                ram: "8GB (1 Slot)", 
+                ramType: "DDR3L 1600MHz", 
+                storage: "2.5\" SATA SSD", 
+                ssdUpgrade: "YES - Replace 2.5\" HDD with SATA SSD",
+                battery: "M5Y1K", 
+                notes: "Single slot. Must replace existing RAM. HDD is easily accessible via bottom panel." 
+            },
+            { 
+                model: "HP 250 G7", 
+                ram: "16GB (2 Slots)", 
+                ramType: "DDR4 2400MHz", 
+                storage: "M.2 NVMe + 2.5\" SATA", 
+                ssdUpgrade: "YES - Can add M.2 NVMe or replace HDD with SATA SSD",
+                battery: "HT03XL", 
+                notes: "Supports dual storage setup. Check if M.2 screw is present." 
+            },
+            { 
+                model: "Lenovo ThinkPad T480", 
+                ram: "32GB (2 Slots)", 
+                ramType: "DDR4 2400MHz", 
+                storage: "M.2 NVMe (needs caddy)", 
+                ssdUpgrade: "YES - Replace HDD with M.2 NVMe via specific caddy adapter",
+                battery: "61 / 61+ / 61++", 
+                notes: "Has internal and external batteries. Uses a 2.5\" form factor bracket for M.2." 
+            }
+        ];
+
+        let searchTimeout;
+        const apiKey = ""; // Runtime provides key
+
+        function handleSearchInput(e) {
+            const query = e.target.value.trim();
+            const resultsArea = document.getElementById('resultsArea');
+            const aiTrigger = document.getElementById('aiTrigger');
+            const emptyState = document.getElementById('emptyState');
+            const clearBtn = document.getElementById('clearBtn');
+            const installToast = document.getElementById('installToast');
+
+            if (installToast) installToast.remove(); // Hide toast on search
+            resultsArea.innerHTML = '';
+            
+            if (query.length < 2) {
+                aiTrigger.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                clearBtn.classList.add('hidden');
+                return;
+            }
+
+            clearBtn.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            const localMatches = localDB.filter(pc => pc.model.toLowerCase().includes(query.toLowerCase()));
+            
+            if (localMatches.length > 0) {
+                aiTrigger.classList.add('hidden');
+                localMatches.forEach(pc => renderCard(pc, 'VERIFIED LOCAL'));
+            } else {
+                aiTrigger.classList.remove('hidden');
+            }
+        }
+
+        function renderCard(data, sourceTag) {
+            const resultsArea = document.getElementById('resultsArea');
+            const isAI = sourceTag.includes('AI');
+            const card = `
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200 animate-in fade-in slide-in-from-bottom-2">
+                    <div class="flex justify-between items-start mb-4">
+                        <h2 class="text-lg font-black text-slate-800 leading-tight pr-2 uppercase">${data.model}</h2>
+                        <span class="text-[9px] font-black px-2 py-1 rounded-full ${isAI ? 'bg-purple-100 text-purple-600' : 'bg-green-100 text-green-600'} uppercase tracking-tighter">
+                            ${sourceTag}
+                        </span>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-slate-50 p-3 rounded-2xl">
+                            <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1">Max RAM</label>
+                            <span class="text-sm font-bold text-slate-700">${data.ram}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-2xl">
+                            <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1">Type</label>
+                            <span class="text-sm font-bold text-slate-700">${data.ramType || 'DDR4'}</span>
+                        </div>
+                        
+                        <div class="bg-blue-600 p-3 rounded-2xl col-span-2 shadow-md shadow-blue-100">
+                            <label class="text-[9px] font-black text-blue-200 uppercase tracking-widest block mb-1">
+                                <i class="fas fa-rocket mr-1"></i> HDD to SSD Migration
+                            </label>
+                            <span class="text-sm font-bold text-white">${data.ssdUpgrade || 'Consult AI for path'}</span>
+                        </div>
+
+                        <div class="bg-blue-50 p-3 rounded-2xl">
+                            <label class="text-[9px] font-black text-blue-400 uppercase tracking-widest block mb-1">Slot Type</label>
+                            <span class="text-sm font-bold text-blue-800 text-xs">${data.storage}</span>
+                        </div>
+                        <div class="bg-red-50 p-3 rounded-2xl">
+                            <label class="text-[9px] font-black text-red-300 uppercase tracking-widest block mb-1">Battery</label>
+                            <span class="text-sm font-bold text-red-700">${data.battery || 'Check Unit'}</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 p-3 bg-slate-50 rounded-xl border-l-4 border-slate-300">
+                        <p class="text-[11px] text-slate-500 leading-relaxed italic">"${data.notes}"</p>
+                    </div>
+                </div>
+            `;
+            resultsArea.innerHTML += card;
+        }
+
+        async function triggerAI() {
+            const query = document.getElementById('pcSearch').value;
+            const status = document.getElementById('aiStatus');
+            const trigger = document.getElementById('aiTrigger');
+            
+            status.classList.remove('hidden');
+            trigger.classList.add('hidden');
+
+            const systemPrompt = `You are the Apex Tech Hardware Specialist. Provide technical upgrade limits for the PC model requested. 
+            Respond ONLY in JSON format: {
+                "model": "Full Name", 
+                "ram": "Max GB", 
+                "ramType": "Speed/Type", 
+                "storage": "Physical slot types available", 
+                "ssdUpgrade": "Direct answer if it can take an SSD and what type (SATA vs NVMe)",
+                "battery": "Serial/ID", 
+                "notes": "One expert refresh tip"
+            }`;
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: `Model: ${query}` }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+
+                if (!response.ok) throw new Error("AI Busy");
+                
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                const data = JSON.parse(text);
+                
+                renderCard(data, 'APEX AI INTELLIGENCE');
+            } catch (err) {
+                console.error(err);
+                renderCard({
+                    model: query,
+                    ram: "Look up manual",
+                    storage: "Check slot physically",
+                    ssdUpgrade: "Unknown - Verify physical slot",
+                    notes: "AI failed to reach database. Open unit for confirmation."
+                }, "ERROR");
+            } finally {
+                status.classList.add('hidden');
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('pcSearch').value = '';
+            document.getElementById('resultsArea').innerHTML = '';
+            document.getElementById('aiTrigger').classList.add('hidden');
+            document.getElementById('emptyState').classList.remove('hidden');
+            document.getElementById('clearBtn').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
